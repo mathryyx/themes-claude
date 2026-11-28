@@ -34,6 +34,8 @@ const dress = async ($: EngineInterface): Promise<ThemeResult | undefined> => {
 }
 
 export const register: Register = on => {
+  // Le plugin dont le décor est affiché : « off » ne range que le sien.
+  let owner: string | undefined
   const busy: Record<Family, number> = { lire: 0, ecrire: 0, agents: 0, outils: 0 }
   const turns = new Set<string>()
   const helpers = new Set<string>()
@@ -47,7 +49,7 @@ export const register: Register = on => {
   const isWorking = (): boolean => turns.size > 0 || helpers.size > 0
   const advance = (now: number): void => {
     clock = seen === 0 ? (now / 1000) % LOOP : (clock + (Math.max(now - seen, 0) / 1000) * (isWorking() ? 1.6 : 0.6)) % LOOP
-    if (seen === 0 || Math.abs(clock - seed) > SEED_STEP) {
+    if (seen === 0) {
       seed = clock
     }
     seen = now
@@ -57,7 +59,12 @@ export const register: Register = on => {
   const line = (): string | undefined => (isOff || laid === 0 ? undefined : score())
 
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'blocs', description: 'Le score des blocs. « /blocs off » ou « /blocs on » pour le thème.' })
+    // Si un autre plugin a déjà pris ce nom, le thème s'applique quand même.
+    try {
+      await $.command.register({ name: 'blocs', description: 'Le score des blocs. « /blocs off » ou « /blocs on » pour le thème.' })
+    } catch (error) {
+      $.ui.log(String(error))
+    }
     const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
     if (unpainted !== undefined) {
       $.ui.toast(unpainted)
@@ -75,7 +82,9 @@ export const register: Register = on => {
       isOff = true
       await $.store.set(OFF, true)
       try {
-        await $.theme.clear()
+        if (owner === undefined || owner === $.plugin.name) {
+          await $.theme.clear()
+        }
       } catch (error) {
         // Une version qui ne connaît pas encore les thèmes.
         $.ui.log(String(error))
@@ -125,6 +134,7 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e))
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
+    owner = e.props.plugin
     if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.plugin !== $.plugin.name) {
       return next(e)
     }
@@ -141,7 +151,7 @@ export const register: Register = on => {
     }
     return (
       <Shader module="./blocs.ts" values={values}>
-        <Svg source={BACKDROP} alt="Deux piles de blocs qui se construisent" isInteractive />
+        <Svg source={e.surface === 'mobile' ? BACKDROP.replace('class="late"', '') : BACKDROP} alt="Deux piles de blocs qui se construisent" isInteractive />
       </Shader>
     )
   })

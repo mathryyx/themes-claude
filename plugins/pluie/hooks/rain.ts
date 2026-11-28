@@ -122,15 +122,16 @@ const state: Buffer = buffer({ size: [14, 1], float: 32, filter: 'nearest' }, p 
     const ease = 1 - exp(-dt * 5)
     // Sans zone de message connue, on ne devine pas : la colonne garde sa dernière place.
     const isFresh = isBlank || o.z < 0.02
-    const l = isKnown ? (isFresh ? left : mix(o.x, left, ease)) : o.x
-    const r = isKnown ? (isFresh ? right : mix(o.y, right, ease)) : o.y
-    const seen = isBlank ? 0 : mix(o.z, isKnown ? 1 : 0, 1 - exp(-dt * 3))
+    // Sans zone de message connue : une colonne au centre, pour que le texte reste lisible.
+    const l = isKnown ? (isFresh ? left : mix(o.x, left, ease)) : isFresh ? size.x * 0.5 - 390 : o.x
+    const r = isKnown ? (isFresh ? right : mix(o.y, right, ease)) : isFresh ? size.x * 0.5 + 390 : o.y
+    const seen = isBlank ? 0 : mix(o.z, 1, 1 - exp(-dt * 3))
     return vec4(l, r, seen, 0)
   }
   const calm = isBlank ? v.work : mix(s.y, v.work, 1 - exp(-dt * 0.8))
   const isNew = abs(v.done - s.w) > 0.02 && !isBlank && frame > 60
   const clock = isBlank ? v.seed : mod(s.x - 1 + dt * (1 - still), LOOP)
-  return vec4(clock + 1, calm, isBlank ? 99 : isNew ? 0 : min(s.z + dt, 99), v.done)
+  return vec4(clock + 1, calm, isBlank ? 99 : isNew ? (s.z < 9 ? min(s.z, 1.5) : 0) : min(s.z + dt, 99), v.done)
 })
 
 // La buée essuyée par le pointeur, qui revient lentement.

@@ -7,7 +7,7 @@ import {
 import type { Buffer } from 'claude-code/shader'
 
 // Une bascule 0/1 par famille d'outil : chaque appel la retourne et lance une traînée.
-const v = values({ work: [0, 1], lire: [0, 1], ecrire: [0, 1], agents: [0, 1], outils: [0, 1], done: [0, 1], seed: [0, 100] })
+const v = values({ work: [0, 1], lire: [0, 7], ecrire: [0, 7], agents: [0, 7], outils: [0, 7], done: [0, 7], seed: [0, 100] })
 
 const LOOP = 100
 // L'horizon, en part de la hauteur depuis le bas.
@@ -46,7 +46,7 @@ function flag(f: number): number {
 
 // Case 0 : horloge + 1 (zéro veut dire « à remettre »), travail lissé, âge du pouls du soleil, bascule vue.
 // Case 1 : bords gauche et droit de la colonne de lecture (lissés, en points), présence de la colonne, marque.
-// Cases 2 à 5 : une traînée par famille : âge, couloir, bascule vue, marque.
+// Cases 2 à 5 : une traînée par famille : âge, couloir, dernier compte vu, marque.
 const state: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
   const s = state.at(vec2(0, 0))
   const o = state.at(vec2(1, 0))
@@ -55,9 +55,9 @@ const state: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p =
   if (cell > 1.5) {
     const k = cell - 2
     const t = state.at(vec2(cell, 0))
-    const side = flag(k) > 0.5 ? 1 : 0
+    const side = flag(k)
     const isFresh = isBlank || t.w < 0.5
-    const isNew = !isFresh && frame > 30 && abs(side - t.z) > 0.5
+    const isNew = !isFresh && frame > 30 && abs(side - t.z) > 0.02
     // Le couloir part de la marge de droite et file droit vers le soleil.
     const yh = size.y * HORIZON
     const vx = sun(o.y).x
@@ -73,19 +73,19 @@ const state: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p =
     const right = composer.z * size.x
     const ease = 1 - exp(-dt * 5)
     const isFresh = isBlank || o.w < 0.5
-    // Sans zone de message connue, on ne devine pas : on garde la dernière, ou rien.
+    // Sans zone de message connue : une colonne au centre, pour que le texte reste lisible.
     const isSnap = isFresh || o.z < 0.02
-    const l = isKnown ? (isSnap ? left : mix(o.x, left, ease)) : isFresh ? size.x * 0.5 : o.x
-    const r = isKnown ? (isSnap ? right : mix(o.y, right, ease)) : isFresh ? size.x * 0.5 : o.y
-    const seen = isFresh ? 0 : isKnown ? mix(o.z, 1, 1 - exp(-dt * 3)) : o.z
+    const l = isKnown ? (isSnap ? left : mix(o.x, left, ease)) : isFresh ? size.x * 0.5 - 390 : o.x
+    const r = isKnown ? (isSnap ? right : mix(o.y, right, ease)) : isFresh ? size.x * 0.5 + 390 : o.y
+    const seen = isFresh ? 0 : mix(o.z, 1, 1 - exp(-dt * 3))
     return vec4(l, r, seen, 1)
   }
   const calm = isBlank ? v.work : mix(s.y, v.work, 1 - exp(-dt * 1.2))
   // Une ligne passe sous un point 0,35 fois par seconde au repos, 1,2 fois en plein travail : jamais un clignotement.
   const speed = 0.35 + 0.85 * calm
   const clock = isBlank ? v.seed : mod(s.x - 1 + dt * speed * (1 - still), LOOP)
-  const side = v.done > 0.5 ? 1 : 0
-  const isNew = !isBlank && frame > 30 && abs(side - s.w) > 0.5
+  const side = v.done
+  const isNew = !isBlank && frame > 30 && abs(side - s.w) > 0.02
   return vec4(clock + 1, calm, isBlank ? 99 : isNew ? 0 : min(s.z + dt, 99), side)
 })
 

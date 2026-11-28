@@ -168,8 +168,9 @@ const state: Buffer = buffer({ size: [14, 1], float: 32, filter: 'nearest' }, p 
     const ease = 1 - exp(-dt * 5)
     // Sans zone de message connue, on ne devine pas : les poissons attendent.
     const isFresh = isBlank || o.z < 0.02
-    const l = isKnown ? (isFresh ? left : mix(o.x, left, ease)) : o.x
-    const r = isKnown ? (isFresh ? right : mix(o.y, right, ease)) : o.y
+    // Sans zone de message connue : une colonne au centre, pour que le texte reste lisible.
+    const l = isKnown ? (isFresh ? left : mix(o.x, left, ease)) : isFresh ? size.x * 0.5 - 390 : o.x
+    const r = isKnown ? (isFresh ? right : mix(o.y, right, ease)) : isFresh ? size.x * 0.5 + 390 : o.y
     const room = isKnown ? smoothstep(110, 150, gutter(left, right)) : 0
     const seen = isBlank ? 0 : mix(o.z, room, 1 - exp(-dt * 3))
     return vec4(l, r, seen, 0)
