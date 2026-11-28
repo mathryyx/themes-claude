@@ -1,0 +1,11 @@
+{
+  "name": "themes-claude",
+  "owner": { "name": "Mathryx" },
+  "plugins": [
+    { "name": "lune", "source": "./plugins/lune", "description": "La vraie lune de ce soir, à la bonne phase, et quatre satellites qui s'allument quand Claude travaille." },
+    { "name": "blocs", "source": "./plugins/blocs", "description": "Deux piles de blocs qui se construisent pendant que Claude travaille." },
+    { "name": "pluie", "source": "./plugins/pluie", "description": "Une fenêtre de nuit sous la pluie, ambiance lofi." },
+    { "name": "lagon", "source": "./plugins/lagon", "description": "Un lagon tropical vu d'en haut, avec des poissons qui fuient ta souris." },
+    { "name": "neon", "source": "./plugins/neon", "description": "Route de nuit synthwave : une grille néon qui file vers un soleil rayé." }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "lagon",
+  "version": "0.1.0",
+  "description": "Un lagon tropical vu d'en haut derrière ta session : reflets de lumière sur le sable, petits poissons et bulles qui réagissent au travail de Claude.",
+  "author": { "name": "Mathryx" },
+  "license": "MIT"
+}
